@@ -176,6 +176,8 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 .wk-nav .arw{flex:none;width:38px;height:36px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--green);font:900 20px/1 inherit;font-family:inherit;cursor:pointer}
 .wk-nav .arw:disabled{opacity:.3;cursor:default}
 .adm-note .no{color:var(--bad)}
+.switch-me{margin:22px auto 8px;text-align:center;font-size:13px;font-weight:700;color:var(--muted);display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}
+.switch-me .lnk{margin:0;background:none;border:0;padding:4px 2px;font-family:inherit;cursor:pointer}
 </style></head><body><div id="app"></div><div class="toast" id="toast"></div>
 <script>
 /* ورد المحاسبة — واجهة الويب (مشتركة بين النموذج والنسخة الحقيقية) */
@@ -275,7 +277,17 @@ function memberView(week){
       API.save(JSON.parse(JSON.stringify(rec))).then(()=>{ inflight=false; if(dirty) return flush(); st.className='status saved'; st.textContent='✓ تم الحفظ'; })
         .catch(err=>{ inflight=false; st.className='status err'; st.textContent='⚠️ ماتحفظش — اتأكد من النت وجرّب تاني'; }); };
     el.appendChild(renderWard(rec,{editable:d.editable,todayIdx:d.editable?d.todayIdx:null,lockAfter:d.lockAfter,onChange:(quiet)=>{
-      const st=$('#st'); st.className='status'; st.textContent='جارٍ الحفظ…'; clearTimeout(timer); timer=setTimeout(flush,quiet?700:300); }}));
+      const st=$('#st'); st.className='status'; st.textContent='جارٍ الحفظ…'; clearTimeout(timer); timer=setTimeout(()=>{timer=null;flush();},quiet?700:300); }}));
+    // مش إنت؟ — يخرج من الاسم ده من غير ما يمسح بياناته
+    const sw=document.createElement('div'); sw.className='switch-me';
+    sw.innerHTML=`<span>مش إنت <b>${d.name}</b>؟</span>`;
+    const sb=document.createElement('button'); sb.type='button'; sb.className='lnk'; sb.textContent='غيّر الاسم';
+    sb.onclick=()=>{ if(!sb.dataset.c){ sb.dataset.c=1; sb.textContent='متأكد؟ دوس تاني'; setTimeout(()=>{ delete sb.dataset.c; sb.textContent='غيّر الاسم'; },4000); return; }
+      if(timer){ clearTimeout(timer); timer=null; flush(); }
+      clearTok(); BOOT.u=null; BOOT.mode='entry';
+      try{ if(new URLSearchParams(location.search).get('u')) history.replaceState(null,'',location.pathname); }catch(e){}
+      entryView('login'); };
+    sw.appendChild(sb); el.appendChild(sw);
   }).catch(e=>{ if(/مش صحيح/.test(e.message||'')){ clearTok(); BOOT.u=null; return entryView(); } fail(e.message||'حصل خطأ — جرّب تاني'); });
 }
 
