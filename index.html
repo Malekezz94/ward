@@ -137,6 +137,45 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 .srow .v b{font-size:15px;color:var(--ink)}
 .sum-o{font-size:12.5px;font-weight:700;color:var(--muted);margin-top:6px}
 .det-h{font-size:13px;font-weight:800;color:var(--muted);text-align:center;margin:0 0 8px;padding-top:4px;border-top:1px dashed var(--line)}
+.gwrap{max-width:980px}
+.gbar{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin:6px 0 10px;display:flex;flex-direction:column;gap:8px}
+.seg{display:flex;background:var(--tint);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;padding:7px 6px;border-radius:9px;font-size:13.5px;font-weight:800;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--green);box-shadow:0 1px 3px rgba(22,48,45,.12)}
+.gtable{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff}
+.gtable table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+.gtable th,.gtable td{padding:7px 4px;text-align:center;border-bottom:1px solid var(--line)}
+.gtable thead th{font-size:12px;font-weight:800;color:var(--ink);background:var(--tint);cursor:pointer;white-space:nowrap;position:sticky;top:0;z-index:1}
+.gtable thead th em{font-style:normal;font-weight:600;font-size:10px;color:var(--muted);display:block}
+.gtable thead th.s{color:var(--green);background:#e6efec}
+.gtable th.nm{position:sticky;right:0;z-index:2;background:#fff;text-align:right;padding-right:10px;min-width:92px;max-width:120px;border-left:1px solid var(--line)}
+.gtable thead th.nm{background:var(--tint);z-index:3}
+.gtable th.nm b{display:block;font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gtable th.nm span{display:block;font-size:10.5px;font-weight:700;color:var(--ok)}
+.gtable th.nm span.no{color:var(--bad)}
+.gtable tbody tr{cursor:pointer}
+.gtable tbody tr:active td,.gtable tbody tr:hover td{filter:brightness(.97)}
+.gtable td{font-size:15px;font-weight:900;min-width:40px}
+.gtable td.g{background:#dff0e6;color:#14532d}
+.gtable td.y{background:#fbefcf;color:#6b4b0e}
+.gtable td.r{background:#f8dcd8;color:#7f1d1d}
+.gtable td.n{color:#b7bfbd;font-weight:700}
+.gtable table.item td{min-width:44px;font-size:14px}
+.gtable tfoot th,.gtable tfoot td{border-bottom:0;border-top:2px solid var(--line)}
+.gtable tfoot td{font-size:13px}
+.gtable tfoot th.nm span{color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.legend i.g{background:#dff0e6}.legend i.y{background:#fbefcf}.legend i.r{background:#f8dcd8}.legend i.n{background:#fff;border:1px solid var(--line)}
+.backbtn{display:inline-block;font-size:14px;font-weight:800;color:var(--green);background:#fff;border:1.5px solid var(--green);border-radius:11px;padding:7px 14px;margin:4px 0 6px}
+.legend small{flex-basis:100%;text-align:center;font-size:11px;font-weight:600}
+
+.wk-nav{flex:1;display:flex;gap:6px;min-width:0;align-items:center}
+.wk-nav select{flex:1;min-width:0}
+.wk-nav .arw{flex:none;width:38px;height:36px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--green);font:900 20px/1 inherit;font-family:inherit;cursor:pointer}
+.wk-nav .arw:disabled{opacity:.3;cursor:default}
+.adm-note .no{color:var(--bad)}
 </style></head><body><div id="app"></div><div class="toast" id="toast"></div>
 <script>
 /* ورد المحاسبة — واجهة الويب (مشتركة بين النموذج والنسخة الحقيقية) */
@@ -242,47 +281,48 @@ function memberView(week){
 
 /* ------------ صفحة المتابعة (نفس الورد — عرض فقط) ------------ */
 let ADM={member:null,week:null};
+function lastSeen(ts){ if(!ts) return ''; const d=new Date(ts), n=new Date();
+  const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
+  const diff=Math.round((day(n)-day(d))/864e5);
+  const h=d.getHours(), t=AR((h%12||12)+':'+String(d.getMinutes()).padStart(2,'0'))+(h<12?' ص':' م');
+  return (diff<=0?'النهارده':diff===1?'امبارح':AR(d.getDate())+' '+MONTHS[d.getMonth()])+' '+t; }
+function weekNav(weeks,current,selected,onPick){
+  const box=document.createElement('div'); box.className='wk-nav';
+  const i=weeks.indexOf(selected);
+  const mk=(txt,lbl,to)=>{ const b=document.createElement('button'); b.type='button'; b.className='arw'; b.textContent=txt; b.setAttribute('aria-label',lbl);
+    if(to<0||to>=weeks.length) b.disabled=true; else b.onclick=()=>onPick(weeks[to]); return b; };
+  box.append(mk('›','الأسبوع اللي قبله',i-1), weekSelect(weeks,current,selected,onPick), mk('‹','الأسبوع اللي بعده',i+1));
+  return box;
+}
 function adminView(member,week){
   loading();
   API.admin(member,week).then(d=>{
     ADM={member:d.member,week:d.week};
     const el=$('#app'); el.className='wrap'; el.innerHTML='';
+    if(typeof groupView==='function'){ const bk=document.createElement('button'); bk.className='backbtn'; bk.textContent='→ رجوع للجدول'; bk.onclick=()=>groupView(d.week); el.appendChild(bk); }
     el.insertAdjacentHTML('beforeend',`<div class="hdr"><h1>متابعة <span>ورد المحاسبة</span></h1></div>`);
-    if(!d.members.length){ el.insertAdjacentHTML('beforeend','<div class="empty">لسه مفيش أعضاء. ضيفهم في شيت "الأعضاء".</div>'); return; }
+    if(!d.members.length){ el.insertAdjacentHTML('beforeend','<div class="empty">لسه مفيش أعضاء.</div>'); return; }
     const bar=document.createElement('div'); bar.className='adm';
-    // الأسبوع
-    const r1=document.createElement('div'); r1.className='adm-row';
-    r1.innerHTML='<span class="k">الأسبوع</span>';
-    r1.appendChild(weekSelect(d.weeks,d.current,d.week,w=>adminView(ADM.member,w)));
     // الشخص
     const r2=document.createElement('div'); r2.className='adm-row';
     r2.innerHTML='<span class="k">الشخص</span>';
     const ps=document.createElement('select');
-    d.members.forEach(m=>{const op=document.createElement('option');op.value=m.id;op.textContent=(m.started?'● ':'○ ')+m.name+(m.started?'':' — لم يبدأ');if(m.id===d.member)op.selected=true;ps.appendChild(op);});
+    d.members.forEach(m=>{const op=document.createElement('option');op.value=m.id;op.textContent=m.name+(m.started?'':' — ماملاش لسه');if(m.id===d.member)op.selected=true;ps.appendChild(op);});
     ps.onchange=()=>adminView(ps.value,ADM.week);
-    const i=d.members.findIndex(m=>m.id===d.member), n=d.members.length;
-    const pv=document.createElement('button'); pv.className='sm'; pv.textContent='السابق'; pv.onclick=()=>adminView(d.members[(i-1+n)%n].id,ADM.week);
-    const nx=document.createElement('button'); nx.className='sm'; nx.textContent='التالي'; nx.onclick=()=>adminView(d.members[(i+1)%n].id,ADM.week);
-    const nav=document.createElement('div'); nav.className='pn-nav'; nav.append(pv,ps,nx); r2.appendChild(nav);
-    bar.append(r1,r2);
-    // ملخص سريع: مين بدأ
-    const started=d.members.filter(m=>m.started).length;
-    bar.insertAdjacentHTML('beforeend',`<div class="adm-note">بدأ الملء: <b>${AR(started)}</b> من <b>${AR(n)}</b>${d.members.filter(m=>!m.started).length?' · لم يبدأ: '+d.members.filter(m=>!m.started).map(m=>m.name).join('، '):''}</div>`);
+    r2.appendChild(ps);
+    // الأسبوع
+    const r1=document.createElement('div'); r1.className='adm-row';
+    r1.innerHTML='<span class="k">الأسبوع</span>';
+    r1.appendChild(weekNav(d.weeks,d.current,d.week,w=>adminView(ADM.member,w)));
+    bar.append(r2,r1);
+    bar.insertAdjacentHTML('beforeend',`<div class="adm-note">${d.rec?(d.updated?'آخر دخول: <b>'+lastSeen(d.updated)+'</b>':'ملأ الورد'):'<span class="no">ماملاش الورد الأسبوع ده لسه</span>'}</div>`);
     el.appendChild(bar);
-    const m=d.members[i];
-    el.insertAdjacentHTML('beforeend',`<div class="who-bar"><span class="who">${m.name}</span><span class="badge ${d.rec?'ok':'no'}">${d.rec?(d.week===d.current?'جارٍ الملء':'أسبوع منتهي'):'لم يبدأ'}</span></div>`);
     if(d.rec){
-      if(d.updated) el.insertAdjacentHTML('beforeend',`<div class="status">آخر تحديث: ${fmtTime(d.updated)}</div>`);
       const rec=normRec(d.rec);
       el.appendChild(summaryCard(rec));
       el.insertAdjacentHTML('beforeend','<div class="det-h" id="det">التفاصيل يوم بيوم</div>');
       el.appendChild(renderWard(rec,{editable:false,todayIdx:null,lockAfter:null,onChange:()=>{}}));
     } else el.insertAdjacentHTML('beforeend','<div class="empty">لم يبدأ ملء ورد هذا الأسبوع بعد</div>');
-    // فتح أسبوع جديد (بتأكيد على خطوتين)
-    const nb=document.createElement('button'); nb.className='btn newwk'; nb.textContent='＋ فتح أسبوع جديد';
-    nb.onclick=()=>{ if(!nb.dataset.c){ nb.dataset.c=1; nb.textContent='متأكد؟ اضغط تاني لفتح أسبوع جديد'; nb.classList.add('warn'); setTimeout(()=>{delete nb.dataset.c; nb.textContent='＋ فتح أسبوع جديد'; nb.classList.remove('warn');},4000); return; }
-      nb.disabled=true; API.openWeek().then(w=>{ toast('تم فتح أسبوع '+weekLabel(w)); adminView(ADM.member,w); }).catch(e=>{ toast(e.message||'حصل خطأ'); nb.disabled=false; }); };
-    el.appendChild(nb);
   }).catch(e=>fail(e.message||'لينك المتابعة مش صحيح.'));
 }
 
@@ -323,7 +363,7 @@ function entryView(mode){
   }
 }
 function startEntry(){
-  if(BOOT.mode==='admin') return adminView();
+  if(BOOT.mode==='admin') return (typeof groupView==='function'?groupView():adminView());
   if(BOOT.u){ setTok(BOOT.u); return memberView(); }          // لينك شخصي
   const t=getTok(); if(t){ BOOT.u=t; BOOT.mode='member'; return memberView(); }
   entryView();
@@ -342,6 +382,57 @@ function summaryCard(rec){
 }
 function secTotal(rec,s){ return sum(s.items.map(k=>sum(rec.daily[k]))); }
 
+/* ------------ جدول المجموعة (صفحة المتابعة الرئيسية) ------------ */
+const SEC_SHORT={'الصلاة':'صلاة','القرآن':'قرآن','الأذكار':'أذكار','الاستغفار':'استغفار'};
+const ITEM_SHORT={'الفجر':'فجر','الظهر':'ظهر','العصر':'عصر','المغرب':'مغرب','العشاء':'عشاء','ورد القراءة اليومي':'ورد','المراجعة':'مراجعة','أذكار الصباح':'صباح','أذكار المساء':'مساء','الذكر':'ذكر','أذكار الأحوال':'أحوال','ورد الاستغفار':'استغفار'};
+const GCOLS={
+  sec: SECTIONS.map(s=>({k:s.title,h:SEC_SHORT[s.title],get:r=>secTotal(r,s),max:s.items.length*7,daily:true}))
+        .concat([{k:'السنن',h:'سنن',get:r=>sum(r.sunnah),max:2},{k:'أسبوعي',h:'أسبوعي',get:r=>sum(r.weekly),max:7}]),
+  item: SECTIONS.flatMap(s=>s.items.map(it=>({k:it,h:ITEM_SHORT[it]||it,get:r=>sum(r.daily[it]),max:7,daily:true})))
+};
+let GV={mode:'sec',sort:null,dir:1,week:null};
+// اللون بيتحسب على الأيام اللي فاتت من الأسبوع بس (عشان نص الأسبوع مايبانش أحمر)
+function lvl(v,c,days){ const m=c.daily? c.max*days/7 : c.max; const r=m? v/m : 0; return r>=5/7?'g':(r>=3/7?'y':'r'); }
+function ago(ts){ if(!ts) return ''; const d=Math.floor((Date.now()-ts)/864e5);
+  return d<=0?'النهارده':d===1?'امبارح':d===2?'من يومين':d<=10?'من '+AR(d)+' أيام':'من '+AR(d)+' يوم'; }
+function groupView(week){
+  loading();
+  API.group(week||GV.week).then(d=>{
+    GV.week=d.week; const days=Math.min(7,Math.max(1,d.days||7));
+    const el=$('#app'); el.className='wrap gwrap'; el.innerHTML='';
+    el.insertAdjacentHTML('beforeend',`<div class="hdr"><h1>متابعة <span>ورد المحاسبة</span></h1></div>`);
+    // شريط التحكم
+    const bar=document.createElement('div'); bar.className='gbar';
+    const wk=document.createElement('div'); wk.className='adm-row'; wk.innerHTML='<span class="k">الأسبوع</span>';
+    wk.appendChild(weekSelect(d.weeks,d.current,d.week,w=>groupView(w)));
+    const seg=document.createElement('div'); seg.className='seg';
+    [['sec','بالأقسام'],['item','بكل بند']].forEach(([m,t])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.className=GV.mode===m?'on':'';
+      b.onclick=()=>{ GV.mode=m; GV.sort=null; draw(); }; seg.appendChild(b); });
+    const started=d.members.filter(m=>m.rec).length;
+    bar.append(wk,seg); bar.insertAdjacentHTML('beforeend',`<div class="adm-note">${d.week===d.current&&days<7?'إحنا في اليوم <b>'+AR(days)+'</b> من الأسبوع<br>':''}ملوا الورد الأسبوع ده: <b>${AR(started)}</b> أشخاص من <b>${AR(d.members.length)}</b><br>دوس على أي اسم يفتحلك ورده يوم بيوم</div>`);
+    el.appendChild(bar);
+    const box=document.createElement('div'); box.className='gtable'; el.appendChild(box);
+    el.insertAdjacentHTML('beforeend',`<div class="legend"><span><i class="g"></i>منتظم</span><span><i class="y"></i>متوسط</span><span><i class="r"></i>محتاج متابعة</span><span><i class="n"></i>ماملاش لسه</span><small>الألوان محسوبة على الأيام اللي فاتت من الأسبوع</small></div>`);
+    const nb=document.createElement('button'); nb.className='btn newwk'; nb.textContent='＋ فتح أسبوع جديد';
+    nb.onclick=()=>{ if(!nb.dataset.c){ nb.dataset.c=1; nb.textContent='متأكد؟ اضغط تاني لفتح أسبوع جديد'; nb.classList.add('warn'); setTimeout(()=>{delete nb.dataset.c; nb.textContent='＋ فتح أسبوع جديد'; nb.classList.remove('warn');},4000); return; }
+      nb.disabled=true; API.openWeek().then(w=>{ toast('تم فتح أسبوع '+weekLabel(w)); groupView(w); }).catch(e=>{ toast(e.message||'حصل خطأ'); nb.disabled=false; }); };
+    el.appendChild(nb);
+    function draw(){
+      seg.querySelectorAll('button').forEach((b,i)=>b.className=(['sec','item'][i]===GV.mode?'on':''));
+      const cols=GCOLS[GV.mode];
+      let rows=d.members.map(m=>({m,rec:m.rec?normRec(m.rec):null}));
+      if(GV.sort!=null){ const c=cols[GV.sort]; rows.sort((a,b)=>{ const va=a.rec?c.get(a.rec)/c.max:-1, vb=b.rec?c.get(b.rec)/c.max:-1; return (va-vb)*GV.dir; }); }
+      const head=`<tr><th class="nm">الاسم</th>${cols.map((c,i)=>`<th data-i="${i}" class="${GV.sort===i?'s':''}" title="${c.k}">${c.h}<em>من ${AR(c.max)}</em>${GV.sort===i?(GV.dir>0?' ▲':' ▼'):''}</th>`).join('')}</tr>`;
+      const body=rows.map(({m,rec})=>`<tr data-id="${m.id}"><th class="nm"><b>${m.name}</b><span class="${rec?'':'no'}">${rec?(d.week===d.current?'✓ آخر دخول: '+ago(m.updated):'✓ ملأ الورد'):'✗ ماملاش لسه'}</span></th>${
+        cols.map(c=>{ if(!rec) return '<td class="n">—</td>'; const v=c.get(rec); return `<td class="${lvl(v,c,days)}">${AR(v)}</td>`; }).join('')}</tr>`).join('');
+      box.innerHTML=`<table class="${GV.mode}"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+      box.querySelectorAll('thead th[data-i]').forEach(th=>th.onclick=()=>{ const i=+th.dataset.i; if(GV.sort===i) GV.dir=-GV.dir; else { GV.sort=i; GV.dir=1; } draw(); });
+      box.querySelectorAll('tbody tr').forEach(tr=>tr.onclick=()=>adminView(tr.dataset.id,GV.week));
+    }
+    draw();
+  }).catch(e=>fail(e.message||'لينك المتابعة مش صحيح.'));
+}
+
 /* API لصفحة GitHub — بيكلّم Apps Script عن طريق POST (من غير كوكيز جوجل) */
 const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxBWfP6GDFQL_D9q0Z5L5T6Q2JkEuN84UDAE3lk_6gEJRTdEaTbQsB5RfKkJ4XagJ2maA/exec';
 function call(fn, ...args){
@@ -354,6 +445,7 @@ const API = {
   member(week){ return call('apiMember', BOOT.u, week || null); },
   save(rec){ return call('apiSave', BOOT.u, rec); },
   admin(member, week){ return call('apiAdmin', BOOT.k, member || null, week || null); },
+  group(week){ return call('apiGroup', BOOT.k, week || null); },
   openWeek(){ return call('apiOpenWeek', BOOT.k); },
   register(name){ return call('apiRegister', name); },
   names(){ return call('apiNames'); },
