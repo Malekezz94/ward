@@ -178,6 +178,25 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 .adm-note .no{color:var(--bad)}
 .switch-me{margin:22px auto 8px;text-align:center;font-size:13px;font-weight:700;color:var(--muted);display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}
 .switch-me .lnk{margin:0;background:none;border:0;padding:4px 2px;font-family:inherit;cursor:pointer}
+
+/* موبايل: صف الأسبوع في صفحة الشخص */
+.adm-row.wkrow{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"k pv nx" "sel sel sel";gap:8px 6px;align-items:center}
+.adm-row.wkrow .wk-nav{display:contents}
+.adm-row.wkrow .k{grid-area:k;width:auto}
+.adm-row.wkrow .arw:first-child{grid-area:pv}
+.adm-row.wkrow .arw:last-child{grid-area:nx}
+.adm-row.wkrow select{grid-area:sel;width:100%}
+/* الجدول أضيق شوية عشان يدخل في شاشة الموبايل */
+.gtable th,.gtable td{padding:7px 3px}
+.gtable td{min-width:28px}
+.gtable thead th{font-size:11.5px}
+.gtable thead th em{font-size:10.5px}
+.gtable th.nm{min-width:72px;max-width:100px;padding-right:7px}
+.gtable th.nm b{white-space:normal;line-height:1.3}
+.gtable th.nm span{font-size:11px}
+.ghint{text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin:7px 0 0}
+/* زرارين بالأقسام / بكل بند أكبر للصباع */
+.seg button{padding:10px 6px;min-height:42px}
 </style></head><body><div id="app"></div><div class="toast" id="toast"></div>
 <script>
 /* ورد المحاسبة — واجهة الويب (مشتركة بين النموذج والنسخة الحقيقية) */
@@ -319,11 +338,11 @@ function adminView(member,week){
     const r2=document.createElement('div'); r2.className='adm-row';
     r2.innerHTML='<span class="k">الشخص</span>';
     const ps=document.createElement('select');
-    d.members.forEach(m=>{const op=document.createElement('option');op.value=m.id;op.textContent=m.name+(m.started?'':' — ماملاش لسه');if(m.id===d.member)op.selected=true;ps.appendChild(op);});
+    d.members.forEach(m=>{const op=document.createElement('option');op.value=m.id;op.textContent=m.name;if(m.id===d.member)op.selected=true;ps.appendChild(op);});
     ps.onchange=()=>adminView(ps.value,ADM.week);
     r2.appendChild(ps);
     // الأسبوع
-    const r1=document.createElement('div'); r1.className='adm-row';
+    const r1=document.createElement('div'); r1.className='adm-row wkrow';
     r1.innerHTML='<span class="k">الأسبوع</span>';
     r1.appendChild(weekNav(d.weeks,d.current,d.week,w=>adminView(ADM.member,w)));
     bar.append(r2,r1);
@@ -415,8 +434,8 @@ function groupView(week){
     el.insertAdjacentHTML('beforeend',`<div class="hdr"><h1>متابعة <span>ورد المحاسبة</span></h1></div>`);
     // شريط التحكم
     const bar=document.createElement('div'); bar.className='gbar';
-    const wk=document.createElement('div'); wk.className='adm-row'; wk.innerHTML='<span class="k">الأسبوع</span>';
-    wk.appendChild(weekSelect(d.weeks,d.current,d.week,w=>groupView(w)));
+    const wk=document.createElement('div'); wk.className='adm-row wkrow'; wk.innerHTML='<span class="k">الأسبوع</span>';
+    wk.appendChild(weekNav(d.weeks,d.current,d.week,w=>groupView(w)));
     const seg=document.createElement('div'); seg.className='seg';
     [['sec','بالأقسام'],['item','بكل بند']].forEach(([m,t])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.className=GV.mode===m?'on':'';
       b.onclick=()=>{ GV.mode=m; GV.sort=null; draw(); }; seg.appendChild(b); });
@@ -424,6 +443,7 @@ function groupView(week){
     bar.append(wk,seg); bar.insertAdjacentHTML('beforeend',`<div class="adm-note">${d.week===d.current&&days<7?'إحنا في اليوم <b>'+AR(days)+'</b> من الأسبوع<br>':''}ملوا الورد الأسبوع ده: <b>${AR(started)}</b> أشخاص من <b>${AR(d.members.length)}</b><br>دوس على أي اسم يفتحلك ورده يوم بيوم</div>`);
     el.appendChild(bar);
     const box=document.createElement('div'); box.className='gtable'; el.appendChild(box);
+    const hint=document.createElement('div'); hint.className='ghint'; hint.textContent='⟷ اسحب الجدول يمين وشمال عشان تشوف باقي الأعمدة'; el.appendChild(hint);
     el.insertAdjacentHTML('beforeend',`<div class="legend"><span><i class="g"></i>منتظم</span><span><i class="y"></i>متوسط</span><span><i class="r"></i>محتاج متابعة</span><span><i class="n"></i>ماملاش لسه</span><small>الألوان محسوبة على الأيام اللي فاتت من الأسبوع</small></div>`);
     const nb=document.createElement('button'); nb.className='btn newwk'; nb.textContent='＋ فتح أسبوع جديد';
     nb.onclick=()=>{ if(!nb.dataset.c){ nb.dataset.c=1; nb.textContent='متأكد؟ اضغط تاني لفتح أسبوع جديد'; nb.classList.add('warn'); setTimeout(()=>{delete nb.dataset.c; nb.textContent='＋ فتح أسبوع جديد'; nb.classList.remove('warn');},4000); return; }
@@ -434,10 +454,11 @@ function groupView(week){
       const cols=GCOLS[GV.mode];
       let rows=d.members.map(m=>({m,rec:m.rec?normRec(m.rec):null}));
       if(GV.sort!=null){ const c=cols[GV.sort]; rows.sort((a,b)=>{ const va=a.rec?c.get(a.rec)/c.max:-1, vb=b.rec?c.get(b.rec)/c.max:-1; return (va-vb)*GV.dir; }); }
-      const head=`<tr><th class="nm">الاسم</th>${cols.map((c,i)=>`<th data-i="${i}" class="${GV.sort===i?'s':''}" title="${c.k}">${c.h}<em>من ${AR(c.max)}</em>${GV.sort===i?(GV.dir>0?' ▲':' ▼'):''}</th>`).join('')}</tr>`;
-      const body=rows.map(({m,rec})=>`<tr data-id="${m.id}"><th class="nm"><b>${m.name}</b><span class="${rec?'':'no'}">${rec?(d.week===d.current?'✓ آخر دخول: '+ago(m.updated):'✓ ملأ الورد'):'✗ ماملاش لسه'}</span></th>${
+      const head=`<tr><th class="nm">الاسم<em>${d.week===d.current?'آخر دخول':''}</em></th>${cols.map((c,i)=>`<th data-i="${i}" class="${GV.sort===i?'s':''}" title="${c.k}">${c.h}<em>من ${AR(c.max)}</em>${GV.sort===i?(GV.dir>0?' ▲':' ▼'):''}</th>`).join('')}</tr>`;
+      const body=rows.map(({m,rec})=>`<tr data-id="${m.id}"><th class="nm"><b>${m.name}</b><span class="${rec?'':'no'}">${rec?(d.week===d.current?'✓ '+ago(m.updated):'✓ ملأ الورد'):'✗ ماملاش لسه'}</span></th>${
         cols.map(c=>{ if(!rec) return '<td class="n">—</td>'; const v=c.get(rec); return `<td class="${lvl(v,c,days)}">${AR(v)}</td>`; }).join('')}</tr>`).join('');
       box.innerHTML=`<table class="${GV.mode}"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+      hint.style.display=box.scrollWidth>box.clientWidth+2?'block':'none';
       box.querySelectorAll('thead th[data-i]').forEach(th=>th.onclick=()=>{ const i=+th.dataset.i; if(GV.sort===i) GV.dir=-GV.dir; else { GV.sort=i; GV.dir=1; } draw(); });
       box.querySelectorAll('tbody tr').forEach(tr=>tr.onclick=()=>adminView(tr.dataset.id,GV.week));
     }
